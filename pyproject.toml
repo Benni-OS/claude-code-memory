@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claude-code-memory"
+version = "0.1.0"
+description = "Bitemporal Knowledge Graph & Deterministic AST Context Compaction for Claude Code"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Benni-OS", email = "dev@benni-os.org" }
+]
+keywords = ["claude-code", "mcp", "knowledge-graph", "bitemporal", "context-compaction", "ast"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+claude-memory = "claude_code_memory.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Benni-OS/claude-code-memory"
+Repository = "https://github.com/Benni-OS/claude-code-memory"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["claude_code_memory*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
