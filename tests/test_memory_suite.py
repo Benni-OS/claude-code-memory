@@ -644,3 +644,23 @@ def test_cli_hook_session_start(
     assert cli_main(["--db", db, "hook", "SessionStart"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert "sqlite-wal" in out["hookSpecificOutput"]["additionalContext"]
+
+
+def test_assert_fact_rejects_contradiction_to_active_invariant(tmp_path: Path) -> None:
+    from claude_code_memory import InvariantViolationError
+
+    db = tmp_path / "inv_guard.db"
+    with BitemporalGraph(db) as g:
+        g.assert_fact("auth", "requires", "jwt-rs256", is_invariant=True)
+
+        # Idempotent re-assertion of the same target succeeds
+        same = g.assert_fact("auth", "requires", "jwt-rs256", is_invariant=True)
+        assert same.target_name == "jwt-rs256"
+
+        # Contradicting target is rejected unless force=True
+        with pytest.raises(InvariantViolationError, match="contradicts active invariant"):
+            g.assert_fact("auth", "requires", "unsigned-cookies")
+
+        # Explicit force=True overrides when authorized
+        forced = g.assert_fact("auth", "requires", "mtls", force=True)
+        assert forced.target_name == "mtls"

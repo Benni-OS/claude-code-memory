@@ -10,6 +10,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+
+class InvariantViolationError(ValueError):
+    """Raised when an assertion contradicts an active invariant edge."""
+
+
 _STOPWORDS = frozenset(
     {
         "the",
@@ -258,6 +263,7 @@ class BitemporalGraph:
         source_file: str | None = None,
         is_invariant: bool = False,
         metadata: dict[str, Any] | None = None,
+        force: bool = False,
     ) -> Edge:
         """Record a new bitemporal typed edge between source and target entities."""
         if not 0.0 <= confidence <= 1.0:
@@ -273,6 +279,24 @@ class BitemporalGraph:
 
         src_entity = self.upsert_entity(source, entity_type=source_type)
         tgt_entity = self.upsert_entity(target, entity_type=target_type)
+
+        if not force:
+            conflict = self._conn.execute(
+                """
+                SELECT e.id, t.name AS existing_target
+                FROM edges e
+                JOIN entities t ON e.target_id = t.id
+                WHERE e.source_id = ? AND e.relation = ? AND e.valid_to IS NULL AND e.is_invariant = 1
+                  AND e.target_id != ?
+                LIMIT 1
+                """,
+                (src_entity.id, clean_rel, tgt_entity.id),
+            ).fetchone()
+            if conflict is not None:
+                raise InvariantViolationError(
+                    f"Assertion ({source}) -[{clean_rel}]-> ({target}) contradicts active invariant "
+                    f"#{conflict['id']} -> ({conflict['existing_target']}). Pass force=True or invalidate first."
+                )
 
         with self._conn:
             cur = self._conn.execute(
