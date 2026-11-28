@@ -655,7 +655,7 @@ def test_assert_fact_rejects_contradiction_to_active_invariant(tmp_path: Path) -
 
         # Idempotent re-assertion of the same target succeeds
         same = g.assert_fact("auth", "requires", "jwt-rs256", is_invariant=True)
-        assert same.target_name == "jwt-rs256"
+        assert same.target == "jwt-rs256"
 
         # Contradicting target is rejected unless force=True
         with pytest.raises(InvariantViolationError, match="contradicts active invariant"):
@@ -663,4 +663,4 @@ def test_assert_fact_rejects_contradiction_to_active_invariant(tmp_path: Path) -
 
         # Explicit force=True overrides when authorized
         forced = g.assert_fact("auth", "requires", "mtls", force=True)
-        assert forced.target_name == "mtls"
+        assert forced.target == "mtls"
